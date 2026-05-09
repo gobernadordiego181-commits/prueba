@@ -3,86 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Piano Accesible - Diego Gobernador</title>
+    <title>Multi-Instrumento Pro - Diego Gobernador</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .container { width: 90%; max-width: 600px; text-align: center; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { width: 95%; max-width: 850px; text-align: center; }
         
-        /* Contenedor de teclas */
+        /* Controles de instrumento */
+        .controles { margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .btn-inst { 
+            padding: 10px 20px; border-radius: 8px; border: 2px solid #BB86FC; 
+            background: transparent; color: white; cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .btn-inst.activo { background: #BB86FC; color: black; }
+
+        /* Teclado */
         .teclado { 
-            display: flex; 
-            justify-content: center; 
-            background: #1a1a1a; 
-            padding: 20px; 
-            border-radius: 15px; 
-            border: 3px solid #BB86FC;
+            display: flex; justify-content: center; background: #1a1a1a; 
+            padding: 30px 15px; border-radius: 15px; border: 3px solid #333; position: relative;
         }
 
-        /* Estilo de botones para que el lector los detecte */
-        .tecla { 
-            border: 1px solid #000;
-            cursor: pointer;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            padding-bottom: 20px;
-            font-weight: bold;
-            text-transform: uppercase;
-            transition: 0.1s;
-        }
+        .tecla { border: 1px solid #000; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 15px; transition: 0.1s; outline: none; }
+        .blanca { width: 60px; height: 230px; background: white; color: black; border-radius: 0 0 8px 8px; z-index: 1; }
+        .negra { width: 40px; height: 140px; background: #333; color: white; margin-left: -20px; margin-right: -20px; z-index: 2; border-radius: 0 0 5px 5px; font-size: 10px; }
 
-        .blanca { 
-            width: 60px; 
-            height: 250px; 
-            background: white; 
-            color: black; 
-            border-radius: 0 0 8px 8px;
-            z-index: 1;
-        }
+        .tecla:focus { outline: 4px solid #03DAC6; z-index: 10; }
+        .tecla:active, .tecla.active { transform: translateY(2px); filter: brightness(0.8); }
 
-        .negra { 
-            width: 40px; 
-            height: 150px; 
-            background: #333; 
-            color: white; 
-            margin-left: -20px; 
-            margin-right: -20px; 
-            z-index: 2; 
-            border-radius: 0 0 5px 5px;
-            font-size: 10px;
-        }
-
-        /* Indicador de foco para TalkBack */
-        .tecla:focus {
-            outline: 4px solid #03DAC6;
-            outline-offset: -4px;
-            background: #03DAC6 !important;
-        }
-
-        .info { margin-bottom: 15px; }
-        h2 { color: #BB86FC; margin: 5px; }
+        #notificador { margin-top: 20px; color: #03DAC6; font-weight: bold; font-size: 1.2em; min-height: 1.5em; }
+        h2 { color: #BB86FC; margin-bottom: 5px; }
     </style>
 </head>
 <body>
 
 <main class="container">
-    <div class="info" role="banner">
-        <h2>PIANO ACCESIBLE PRO</h2>
-        <p>Usa las flechas o gestos del lector para navegar entre notas.</p>
+    <div class="info">
+        <h2>ESTUDIO MULTI-INSTRUMENTO</h2>
+        <p>Selecciona un instrumento y toca las teclas.</p>
     </div>
 
-    <div id="pianoContenedor" class="teclado" role="group" aria-label="Teclado musical">
-        </div>
-
-    <div id="notificador" aria-live="polite" style="margin-top: 20px; color: #03DAC6;">
-        Esperando nota...
+    <div class="controles" role="tablist" aria-label="Selección de instrumento">
+        <button class="btn-inst activo" onclick="cambiarInstrumento('acoustic_grand_piano', this)">PIANO</button>
+        <button class="btn-inst" onclick="cambiarInstrumento('acoustic_guitar_nylon', this)">GUITARRA</button>
+        <button class="btn-inst" onclick="cambiarInstrumento('accordion', this)">ACORDEÓN</button>
+        <button class="btn-inst" onclick="cambiarInstrumento('trumpet', this)">TROMPETA</button>
+        <button class="btn-inst" onclick="cambiarInstrumento('flute', this)">FLAUTA</button>
     </div>
+
+    <div id="pianoContenedor" class="teclado" role="group" aria-label="Teclado musical"></div>
+
+    <div id="notificador" aria-live="assertive">Cargando instrumentos...</div>
 </main>
 
 <script>
-    // API de sonidos reales de piano
-    const audioAPI = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/";
+    const audioBase = "https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/master/FluidR3_GM/";
+    let instrumentoActual = "acoustic_grand_piano";
     
     const notas = [
         { n: "C4", tipo: "blanca", label: "Do" },
@@ -100,48 +75,72 @@
         { n: "C5", tipo: "blanca", label: "Do agudo" }
     ];
 
-    const sonidos = {};
+    // Diccionario de sonidos: sonidos[instrumento][nota]
+    const bancoSonidos = {};
+
+    function cargarSonidos(inst) {
+        if (!bancoSonidos[inst]) bancoSonidos[inst] = {};
+        
+        notas.forEach(nota => {
+            bancoSonidos[inst][nota.n] = new Howl({
+                src: [`${audioBase}${inst}-mp3/${nota.n}.mp3`],
+                html5: false,
+                volume: 0.8
+            });
+        });
+    }
+
+    function cambiarInstrumento(nuevoInst, elemento) {
+        instrumentoActual = nuevoInst;
+        
+        // Actualizar UI de botones
+        document.querySelectorAll('.btn-inst').forEach(b => b.classList.remove('activo'));
+        elemento.classList.add('activo');
+        
+        // Cargar si no existe
+        if (!bancoSonidos[nuevoInst]) {
+            document.getElementById('notificador').innerText = "Cargando " + elemento.innerText + "...";
+            cargarSonidos(nuevoInst);
+        }
+        
+        document.getElementById('notificador').innerText = "Instrumento: " + elemento.innerText;
+    }
 
     function crearTeclado() {
         const piano = document.getElementById('pianoContenedor');
-        
+        cargarSonidos(instrumentoActual); // Carga inicial (Piano)
+
         notas.forEach(nota => {
-            // Creamos un botón real para accesibilidad total
             const btn = document.createElement('button');
             btn.className = `tecla ${nota.tipo}`;
-            
-            // Atributos para lectores de pantalla
             btn.setAttribute('aria-label', nota.label);
             btn.dataset.nota = nota.n;
 
-            // Pre-carga del sonido desde internet
-            sonidos[nota.n] = new Howl({
-                src: [`${audioAPI}${nota.n}.mp3`],
-                html5: true,
-                volume: 0.8
-            });
-
             const sonar = () => {
-                sonidos[nota.n].play();
-                document.getElementById('notificador').innerText = "Tocando: " + nota.label;
+                const sonido = bancoSonidos[instrumentoActual][nota.n];
+                if (sonido) {
+                    if (sonido.playing()) sonido.stop();
+                    sonido.play();
+                    document.getElementById('notificador').innerText = nota.label;
+                }
             };
 
-            // Eventos para todos los dispositivos
-            btn.onclick = sonar; 
-            
-            // Para usuarios de teclado físico o lectores
+            btn.onmousedown = (e) => { e.preventDefault(); sonar(); };
             btn.onkeydown = (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     sonar();
+                    btn.classList.add('active');
                 }
             };
+            btn.onkeyup = () => btn.classList.remove('active');
 
             piano.appendChild(btn);
         });
+        
+        document.getElementById('notificador').innerText = "Listo para tocar";
     }
 
-    // Iniciar cuando cargue la página
     window.onload = crearTeclado;
 </script>
 
