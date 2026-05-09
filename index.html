@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Accesible - Diego Gobernador</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #000; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { width: 90%; max-width: 600px; text-align: center; }
+        
+        /* Contenedor de teclas */
+        .teclado { 
+            display: flex; 
+            justify-content: center; 
+            background: #1a1a1a; 
+            padding: 20px; 
+            border-radius: 15px; 
+            border: 3px solid #BB86FC;
+        }
+
+        /* Estilo de botones para que el lector los detecte */
+        .tecla { 
+            border: 1px solid #000;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.1s;
+        }
+
+        .blanca { 
+            width: 60px; 
+            height: 250px; 
+            background: white; 
+            color: black; 
+            border-radius: 0 0 8px 8px;
+            z-index: 1;
+        }
+
+        .negra { 
+            width: 40px; 
+            height: 150px; 
+            background: #333; 
+            color: white; 
+            margin-left: -20px; 
+            margin-right: -20px; 
+            z-index: 2; 
+            border-radius: 0 0 5px 5px;
+            font-size: 10px;
+        }
+
+        /* Indicador de foco para TalkBack */
+        .tecla:focus {
+            outline: 4px solid #03DAC6;
+            outline-offset: -4px;
+            background: #03DAC6 !important;
+        }
+
+        .info { margin-bottom: 15px; }
+        h2 { color: #BB86FC; margin: 5px; }
+    </style>
+</head>
+<body>
+
+<main class="container">
+    <div class="info" role="banner">
+        <h2>PIANO ACCESIBLE PRO</h2>
+        <p>Usa las flechas o gestos del lector para navegar entre notas.</p>
+    </div>
+
+    <div id="pianoContenedor" class="teclado" role="group" aria-label="Teclado musical">
+        </div>
+
+    <div id="notificador" aria-live="polite" style="margin-top: 20px; color: #03DAC6;">
+        Esperando nota...
+    </div>
+</main>
+
+<script>
+    // API de sonidos reales de piano
+    const audioAPI = "https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/";
+    
+    const notas = [
+        { n: "C4", tipo: "blanca", label: "Do" },
+        { n: "Db4", tipo: "negra", label: "Do sostenido" },
+        { n: "D4", tipo: "blanca", label: "Re" },
+        { n: "Eb4", tipo: "negra", label: "Re sostenido" },
+        { n: "E4", tipo: "blanca", label: "Mi" },
+        { n: "F4", tipo: "blanca", label: "Fa" },
+        { n: "Gb4", tipo: "negra", label: "Fa sostenido" },
+        { n: "G4", tipo: "blanca", label: "Sol" },
+        { n: "Ab4", tipo: "negra", label: "Sol sostenido" },
+        { n: "A4", tipo: "blanca", label: "La" },
+        { n: "Bb4", tipo: "negra", label: "La sostenido" },
+        { n: "B4", tipo: "blanca", label: "Si" },
+        { n: "C5", tipo: "blanca", label: "Do agudo" }
+    ];
+
+    const sonidos = {};
+
+    function crearTeclado() {
+        const piano = document.getElementById('pianoContenedor');
+        
+        notas.forEach(nota => {
+            // Creamos un botón real para accesibilidad total
+            const btn = document.createElement('button');
+            btn.className = `tecla ${nota.tipo}`;
+            
+            // Atributos para lectores de pantalla
+            btn.setAttribute('aria-label', nota.label);
+            btn.dataset.nota = nota.n;
+
+            // Pre-carga del sonido desde internet
+            sonidos[nota.n] = new Howl({
+                src: [`${audioAPI}${nota.n}.mp3`],
+                html5: true,
+                volume: 0.8
+            });
+
+            const sonar = () => {
+                sonidos[nota.n].play();
+                document.getElementById('notificador').innerText = "Tocando: " + nota.label;
+            };
+
+            // Eventos para todos los dispositivos
+            btn.onclick = sonar; 
+            
+            // Para usuarios de teclado físico o lectores
+            btn.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    sonar();
+                }
+            };
+
+            piano.appendChild(btn);
+        });
+    }
+
+    // Iniciar cuando cargue la página
+    window.onload = crearTeclado;
+</script>
+
+</body>
+</html>
